@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 /// Detailansicht eines Inserats.
 
 ///
@@ -327,7 +328,12 @@ struct ObjectDetailView: View {
     NavigationStack {
         ObjectDetailView(listingID: "1")
     }
-
-    .environmentObject(AppEnvironment(useDemoData: true))
+    .environmentObject(
+        AppEnvironment(useDemoData: true)
+    )
     .environment(FavoritesStore())
+    .modelContainer(
+        for: SavedListing.self,
+        inMemory: true
+    )
 }

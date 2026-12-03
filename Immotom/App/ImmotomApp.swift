@@ -1,10 +1,14 @@
+
 import SwiftUI
+import SwiftData
 import TipKit
 
 /// App-Entry-Point.
-/// Erstellt den zentralen DI-Container (`AppEnvironment`) und macht ihn als `EnvironmentObject` überall verfügbar.
+/// Erstellt den zentralen DI-Container (`AppEnvironment`)
+/// und richtet den SwiftData-Speicher ein.
 @main
 struct ImmotomApp: App {
+
     @StateObject private var env = AppEnvironment()
     @State private var favorites = FavoritesStore()
 
@@ -12,7 +16,8 @@ struct ImmotomApp: App {
         do {
             try Tips.configure()
         } catch {
-            // Die Favoritenfunktion bleibt auch ohne verfügbare TipKit-Datenbank nutzbar.
+            // Die Favoritenfunktion bleibt auch ohne
+            // verfügbare TipKit-Datenbank nutzbar.
             print("TipKit konnte nicht initialisiert werden: \(error.localizedDescription)")
         }
     }
@@ -26,5 +31,6 @@ struct ImmotomApp: App {
                     favorites.registerLaunch()
                 }
         }
+        .modelContainer(for: SavedListing.self)
     }
 }
