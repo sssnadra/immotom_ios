@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreLocation
+import SwiftData
 
 /// Detailnavigation und Favoritenbutton sind getrennte, zugängliche Aktionen.
 struct ListingCardView: View {
@@ -64,14 +65,26 @@ struct ListingCardView: View {
 
 #Preview {
     NavigationStack {
-        ListingCardView(listing: Listing(
-            id: "preview_house",
-            title: "Moderne Villa mit Pool",
-            price: "850.000",
-            address: "Musterstraße 1, 12345 Musterstadt",
-            imageName: "house3",
-            coordinate: CLLocationCoordinate2D(latitude: 48.21, longitude: 16.37)
-        ))
+        ListingCardView(
+            listing: Listing(
+                id: "preview_house",
+                title: "Moderne Villa mit Pool",
+                price: "850.000",
+                address: "Musterstraße 1, 12345 Musterstadt",
+                imageName: "house3",
+                coordinate: CLLocationCoordinate2D(
+                    latitude: 48.21,
+                    longitude: 16.37
+                )
+            )
+        )
     }
+    .environmentObject(
+        AppEnvironment(useDemoData: true)
+    )
     .environment(FavoritesStore())
+    .modelContainer(
+        for: SavedListing.self,
+        inMemory: true
+    )
 }
