@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import MessageUI
 /// Detailansicht eines Inserats.
 
 ///
@@ -18,13 +19,18 @@ import SwiftData
 
 /// - Kartenartige Sektionen (Hauptinfo, Objektinfo, Beschreibung, Kontakt)
 
-/// - Bottom-Bar mit Aktionen (Anrufen / E-Mail) – derzeit ohne Logik
+/// - Bottom-Bar mit Aktionen (Anrufen / E-Mail) – E-Mail mit vorausgefülltem Entwurf
 
 struct ObjectDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var env: AppEnvironment
     @StateObject private var vm: DetailViewModel
     @State private var showsGallery = false
+    @Environment(\.openURL) private var openURL
+    @State private var emailDraft: ListingEmailDraft?
+    @State private var showsMailError = false
+    @State private var mailRecipient = ""
+    @State private var mailFailed = false
     init(listingID: String) {
         // ViewModel startet mit Demo-Repo – wird später via env ersetzt
         _vm = StateObject(wrappedValue: DetailViewModel(id: listingID, repo: DemoListingsDetailRepository()))
@@ -32,6 +38,25 @@ struct ObjectDetailView: View {
 
     var body: some View {
         content
+            .sheet(item: $emailDraft, onDismiss: {
+                if mailFailed {
+                    showsMailError = true
+                    mailFailed = false
+                }
+            }) { draft in
+                MailComposerView(draft: draft) { failed in
+                    mailFailed = failed
+                    emailDraft = nil
+                }
+            }
+            .alert("E-Mail nicht verfügbar", isPresented: $showsMailError) {
+                Button("Adresse kopieren") {
+                    UIPasteboard.general.string = mailRecipient
+                }
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Die E-Mail konnte nicht vorbereitet werden. Bitte kontaktiere \(mailRecipient) über deine Mail-App.")
+            }
             .navigationBarHidden(true)
             .ignoresSafeArea(edges: .top)
             .task {
@@ -90,7 +115,7 @@ struct ObjectDetailView: View {
 
                 }
 
-                if !d.contactPhone.isEmpty || !d.contactEmail.isEmpty {
+                if !d.contactPhone.isEmpty || emailDraft(for: d) != nil {
                     actionButtons(d)
                 }
 
@@ -294,19 +319,21 @@ struct ObjectDetailView: View {
             }
 
             .accessibilityHint(VoiceOverLabels.unavailable)
-            Button(action: {
-                // TODO: Mail-Aktion
-            }) {
-                Label("E-Mail", systemImage: "envelope.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(Color(red: 0.65, green: 0.82, blue: 0.25))
-                    .foregroundColor(.white)
-                    .cornerRadius(12)
-            }
+            if let draft = emailDraft(for: d) {
+                Button(action: {
+                    composeEmail(draft)
+                }) {
+                    Label("E-Mail", systemImage: "envelope.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Color(red: 0.65, green: 0.82, blue: 0.25))
+                        .foregroundColor(.white)
+                        .cornerRadius(12)
+                }
 
-            .accessibilityHint(VoiceOverLabels.unavailable)
+                .accessibilityHint("Öffnet einen E-Mail-Entwurf an die Kontaktperson dieser Immobilie")
+            }
         }
 
         .padding(.horizontal)
@@ -314,6 +341,29 @@ struct ObjectDetailView: View {
         .padding(.bottom, 40)
         .background(Color.white)
         .shadow(color: .black.opacity(0.1), radius: 10, y: -5)
+    }
+
+    private func emailDraft(for detail: ListingDetail) -> ListingEmailDraft? {
+        ListingEmailDraft(
+            contactEmail: detail.contactEmail,
+            listingTitle: detail.title,
+            listingID: detail.id
+        )
+    }
+
+    private func composeEmail(_ draft: ListingEmailDraft) {
+        mailRecipient = draft.recipient
+        if MFMailComposeViewController.canSendMail() {
+            emailDraft = draft
+        } else if let url = draft.mailtoURL {
+            openURL(url) { accepted in
+                if !accepted {
+                    showsMailError = true
+                }
+            }
+        } else {
+            showsMailError = true
+        }
     }
 
     private func formatPrice(_ raw: String) -> String {
