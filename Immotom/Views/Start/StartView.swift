@@ -41,69 +41,71 @@ struct StartView: View {
                     .overlay(Color.black.opacity(0.3))
                     .accessibilityHidden(true)
 
-                // Filterbereich
-                VStack(spacing: 15) {
-                    Spacer().frame(height: 20)
+                // Scrollbarer Filterbereich
+                ScrollView {
+                    VStack(spacing: 15) {
+                        Spacer().frame(height: 20)
 
-                    Group {
-                        filterSection(title: "Kaufen oder Mieten", width: geometry.size.width * 0.85) {
-                            customMenuPicker(selection: $filters.rentBuy, options: rentBuyOptions, label: "Kaufen oder Mieten")
-                        }
+                        Group {
+                            filterSection(title: "Kaufen oder Mieten", width: geometry.size.width * 0.85) {
+                                customMenuPicker(selection: $filters.rentBuy, options: rentBuyOptions, label: "Kaufen oder Mieten")
+                            }
 
-                        filterSection(title: "Kategorie", width: geometry.size.width * 0.85) {
-                            customMenuPicker(selection: $filters.category, options: categoryOptions, label: "Immobilienkategorie")
-                        }
+                            filterSection(title: "Kategorie", width: geometry.size.width * 0.85) {
+                                customMenuPicker(selection: $filters.category, options: categoryOptions, label: "Immobilienkategorie")
+                            }
 
-                        filterSection(title: "Preis", width: geometry.size.width * 0.85) {
-                            HStack(spacing: 12) {
-                                priceField(placeholder: "Min.", text: $minPriceStr, label: VoiceOverLabels.minimumPrice)
-                                Text("–").foregroundColor(.white).bold().accessibilityHidden(true)
-                                priceField(placeholder: "Max.", text: $maxPriceStr, label: VoiceOverLabels.maximumPrice)
+                            filterSection(title: "Preis", width: geometry.size.width * 0.85) {
+                                HStack(spacing: 12) {
+                                    priceField(placeholder: "Min.", text: $minPriceStr, label: VoiceOverLabels.minimumPrice)
+                                    Text("–").foregroundColor(.white).bold().accessibilityHidden(true)
+                                    priceField(placeholder: "Max.", text: $maxPriceStr, label: VoiceOverLabels.maximumPrice)
+                                }
+                            }
+
+                            filterSection(title: "Umkreis", width: geometry.size.width * 0.85) {
+                                VStack(spacing: 5) {
+                                    Slider(value: $filters.radiusKm, in: 0...50, step: 1)
+                                        .accessibilityLabel(VoiceOverLabels.radius)
+                                        .accessibilityValue(VoiceOverLabels.radiusValue(filters.radiusKm))
+                                        .tint(brandColor)
+                                    Text("\(Int(filters.radiusKm)) km")
+                                        .foregroundColor(.white)
+                                        .bold()
+                                        .accessibilityHidden(true)
+                                }
+                            }
+
+                            filterSection(title: "Standort", width: geometry.size.width * 0.85) {
+                                HStack {
+                                    TextField("Ort, PLZ...", text: $filters.locationText)
+                                        .textFieldStyle(.plain)
+                                        .accessibilityLabel(VoiceOverLabels.location)
+                                        .foregroundColor(.black)
+
+                                    Image(systemName: "magnifyingglass")
+                                        .foregroundColor(.gray)
+                                        .accessibilityHidden(true)
+                                }
+                                .padding(12)
+                                .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
                             }
                         }
 
-                        filterSection(title: "Umkreis", width: geometry.size.width * 0.85) {
-                            VStack(spacing: 5) {
-                                Slider(value: $filters.radiusKm, in: 0...50, step: 1)
-                                    .accessibilityLabel(VoiceOverLabels.radius)
-                                    .accessibilityValue(VoiceOverLabels.radiusValue(filters.radiusKm))
-                                    .tint(brandColor)
-                                Text("\(Int(filters.radiusKm)) km")
-                                    .foregroundColor(.white)
-                                    .bold()
-                                    .accessibilityHidden(true)
-                            }
-                        }
+                        Spacer(minLength: 20)
 
-                        filterSection(title: "Standort", width: geometry.size.width * 0.85) {
-                            HStack {
-                                TextField("Ort, PLZ...", text: $filters.locationText)
-                                    .textFieldStyle(.plain)
-                                    .accessibilityLabel(VoiceOverLabels.location)
-                                    .foregroundColor(.black)
-
-                                Image(systemName: "magnifyingglass")
-                                    .foregroundColor(.gray)
-                                    .accessibilityHidden(true)
-                            }
-                            .padding(12)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
-                        }
+                        // Suchaktion
+                        searchButton
+                            .frame(width: geometry.size.width * 0.85)
                     }
-
-                    Spacer()
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: geometry.size.height)
                 }
-                .frame(maxWidth: .infinity)
-
-                // Suchaktion unten, bündig mit den Filterfeldern.
-                VStack {
-                    Spacer()
-                    searchButton
-                        .frame(width: geometry.size.width * 0.85)
-                }
+                .scrollBounceBehavior(.basedOnSize)
             }
         }
     }
+
 
     // MARK: - Suche
 
